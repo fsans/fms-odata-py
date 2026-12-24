@@ -10,7 +10,7 @@ Functional equivalent of [fms-odata-js](https://github.com/fsans/fms-odata-js).
 
 ## Status
 
-**v0.2.0** — synchronous client only. An async variant (`AsyncFMSODataClient`)
+**v0.3.0** — synchronous client only. An async variant (`AsyncFMSODataClient`)
 is planned but not yet implemented. The transport and query-builder internals
 are structured to allow it as a thin parallel class (see
 [Architecture](#architecture)).
@@ -203,6 +203,41 @@ Exception
 
 Type guards: `is_fm_odata_error(err)`, `is_fm_script_error(err)`.
 
+## FileMaker Server 26.1.1
+
+These need the exact point release, so check `has_feature_release()` rather than
+the major version. Requires `fms-odata-spec` 2.1.0 or later.
+
+```python
+from fms_odata_spec import ApplyFilterTransformation, GroupByExpression
+from fms_odata_spec.query_options import GroupByTransformation
+
+if db.has_feature_release("applyTransformationChaining"):
+    db.from_("orders").apply_chain([
+        ApplyFilterTransformation(type="filter", filter="total gt 100"),
+        GroupByTransformation(
+            type="groupby",
+            expression=GroupByExpression(
+                fields=["region"], aggregate=[{"function": "$count", "alias": "n"}]
+            ),
+        ),
+    ]).get()
+
+# Nested $expand and $count inside $expand; counts arrive as `<navigation>@count`
+db.from_("orders").expand("lines", lambda q: q.count().expand("product")).get()
+
+# Deletes every webhook of the database
+db.webhooks().delete_all(confirm=True)
+```
+
+`aggregate()` and `group_by()` double-quote field names containing spaces or
+non-ASCII characters. `filter()`, `select()` and `orderby()` do not: quote such
+names yourself, for example with `quote_name()`.
+
+Custom field display names become the `$metadata` property names and response
+keys, with no mapping back to the original names. PATCH `Prefer: maxpagesize`
+limits only the response, not the number of records updated.
+
 ## Architecture
 
 ```
@@ -253,7 +288,7 @@ same query-builder/entity logic and swaps the transport for an
 python -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
-pytest                  # 168 tests
+pytest                  # 179 tests
 python -m build         # sdist + wheel
 ```
 

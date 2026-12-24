@@ -1,7 +1,7 @@
 """fms-odata-py -- Synchronous Python client for the FileMaker Server OData v4 API.
 
 Functional equivalent of `fms-odata-js <https://github.com/fsans/fms-odata-js>`_.
-This is a **synchronous** client (v0.2.0); async support is planned but not
+This is a **synchronous** client (v0.3.0); async support is planned but not
 yet implemented. All shared types are sourced from
 `fms-odata-spec <https://pypi.org/project/fms-odata-spec/>`_ -- spec types are
 not redefined locally.
@@ -43,6 +43,7 @@ from .url import (
     format_literal,
     odata_encode,
     parse_date_time,
+    quote_name,
 )
 
 # Re-export spec types commonly used alongside the client, so callers can
@@ -61,10 +62,11 @@ from fms_odata_spec import (
     is_fm_script_error,
 )
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 __all__ = [
     "__version__",
+    "quote_name",
     # client
     "FMSODataClient",
     "FMSODataOptions",

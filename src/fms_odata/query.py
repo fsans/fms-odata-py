@@ -14,11 +14,20 @@ from __future__ import annotations
 
 from typing import Any, Callable, Dict, List, Optional, Sequence, Union
 
-from fms_odata_spec import AggregateFunction
+from fms_odata_spec import ApplyAggregateExpression, ApplyTransformation
 
 from .entity import EntityRef
 from .http import HttpRequestOptions, execute_json
-from .url import ODataLiteral, build_query_string, encode_path_segment, format_literal
+from .url import (
+    ODataLiteral,
+    build_query_string,
+    encode_path_segment,
+    format_literal,
+    quote_name,
+)
+
+#: A plain dict or one of the spec's aggregate expression dataclasses.
+AggregateInput = Union[Dict[str, Any], ApplyAggregateExpression]
 
 __all__ = [
     "Filter",
@@ -297,37 +306,36 @@ class Query:
         return self
 
     def aggregate(
-        self, expressions: Sequence[Dict[str, Any]]
+        self, expressions: Sequence[AggregateInput]
     ) -> "Query":
         """Aggregate the entity set. Produces ``$apply=aggregate(...)``.
 
         Each expression is ``{"field": str, "function": AggregateFunction,
-        "alias": str}``.
+        "alias": str}``, or ``{"function": "$count", "alias": str}`` (FMS
+        26.1.1+). The spec's expression dataclasses are accepted too.
         """
-        parts = [f"{e['field']} with {e['function']} as {e['alias']}" for e in expressions]
-        self._state.apply = f"aggregate({','.join(parts)})"
+        self._state.apply = _aggregate_clause(expressions)
         return self
 
     def group_by(
         self,
         fields: Sequence[str],
-        aggregate_expressions: Optional[Sequence[Dict[str, Any]]] = None,
+        aggregate_expressions: Optional[Sequence[AggregateInput]] = None,
     ) -> "Query":
         """Group by fields, optionally with aggregation.
 
         Produces ``$apply=groupby((fields), aggregate(...))``.
         """
-        field_list = ",".join(fields)
-        if aggregate_expressions:
-            agg_parts = [
-                f"{e['field']} with {e['function']} as {e['alias']}"
-                for e in aggregate_expressions
-            ]
-            self._state.apply = (
-                f"groupby(({field_list}),aggregate({','.join(agg_parts)}))"
-            )
-        else:
-            self._state.apply = f"groupby(({field_list}))"
+        self._state.apply = _group_by_clause(fields, aggregate_expressions)
+        return self
+
+    def apply_chain(self, transformations: Sequence[ApplyTransformation]) -> "Query":
+        """Chain ``$apply`` transformations (FMS 26.1.1+; Claris documents at
+        most three), given as the spec's transformation dataclasses.
+        """
+        if not transformations:
+            raise ValueError("Query.apply_chain: at least one transformation is required")
+        self._state.apply = "/".join(_transformation_clause(t) for t in transformations)
         return self
 
     # -- URL building -----------------------------------------------------
@@ -396,6 +404,41 @@ class Query:
         from .scripts import run_script_at_entity_set
 
         return run_script_at_entity_set(self._client, self._entity_set, name, parameter)
+
+
+def _aggregate_clause(expressions: Sequence[AggregateInput]) -> str:
+    parts = []
+    for expression in expressions:
+        e = expression if isinstance(expression, dict) else vars(expression)
+        if e["function"] == "$count":
+            parts.append(f"$count as {e['alias']}")
+        else:
+            parts.append(f"{quote_name(e['field'])} with {e['function']} as {e['alias']}")
+    return f"aggregate({','.join(parts)})"
+
+
+def _group_by_clause(
+    fields: Sequence[str], expressions: Optional[Sequence[AggregateInput]]
+) -> str:
+    field_list = f"({','.join(quote_name(f) for f in fields)})"
+    if expressions:
+        return f"groupby({field_list},{_aggregate_clause(expressions)})"
+    return f"groupby({field_list})"
+
+
+def _transformation_clause(t: ApplyTransformation) -> str:
+    if t.type == "aggregate":
+        return _aggregate_clause(t.expressions)
+    if t.type == "groupby":
+        return _group_by_clause(t.expression.fields, t.expression.aggregate)
+    if t.type == "filter":
+        return f"filter({t.filter})"
+    if t.type == "orderby":
+        clauses = ",".join(f"{quote_name(o.field)} {o.direction or 'asc'}" for o in t.orderby)
+        return f"orderby({clauses})"
+    if t.type == "top":
+        return f"top({t.count})"
+    raise ValueError(f"Query.apply_chain: unknown transformation {t.type!r}")
 
 
 def _resolve_filter(input: FilterInput) -> str:

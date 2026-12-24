@@ -32,6 +32,7 @@ __all__ = [
     "parse_date_time",
     "encode_path_segment",
     "odata_encode",
+    "quote_name",
     "build_query_string",
 ]
 
@@ -82,6 +83,15 @@ def encode_path_segment(s: str) -> str:
     from urllib.parse import quote
 
     return quote(s, safe="")
+
+
+def quote_name(name: str) -> str:
+    """Double-quote a field name containing spaces or non-ASCII characters, as
+    required in query expressions. Already-quoted names are returned unchanged.
+    """
+    if not name.startswith('"') and any(c.isspace() or ord(c) > 127 for c in name):
+        return f'"{name}"'
+    return name
 
 
 def odata_encode(v: str) -> str:
