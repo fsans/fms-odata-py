@@ -28,7 +28,7 @@ classifiers = [
 keywords = ["filemaker", "claris", "odata", "fms", "client", "rest", "sync"]
 dependencies = [
     "httpx>=0.27",
-    "fms-odata-spec>=2.0.1",
+    "fms-odata-spec>=2.1.0",
 ]
 
 [project.optional-dependencies]

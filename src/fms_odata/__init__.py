@@ -43,6 +43,7 @@ from .url import (
     format_literal,
     odata_encode,
     parse_date_time,
+    quote_name,
 )
 
 # Re-export spec types commonly used alongside the client, so callers can
@@ -65,6 +66,7 @@ __version__ = "0.2.0"
 
 __all__ = [
     "__version__",
+    "quote_name",
     # client
     "FMSODataClient",
     "FMSODataOptions",
