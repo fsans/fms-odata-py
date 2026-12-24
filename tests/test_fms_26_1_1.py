@@ -133,3 +133,11 @@ def test_delete_all_webhooks_posts_without_body():
     assert str(captured[0].url) == f"{BASE}/Webhook.DeleteAll"
     assert captured[0].method == "POST"
     assert captured[0].content == b""
+
+
+def test_delete_all_webhooks_accepts_empty_json_body():
+    # Observed on FMS 26.1.1: 200, content-type application/json, no body
+    db = make_client(
+        lambda req: text_response("", headers={"content-type": "application/json"})
+    )
+    assert db.delete_all_webhooks(confirm=True) is None

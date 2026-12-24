@@ -197,18 +197,17 @@ def execute_json(
 ) -> Any:
     """Execute a request and parse the response as JSON.
 
-    Returns ``None`` on HTTP 204. Tolerates a missing ``content-type: json``
+    Returns ``None`` on HTTP 204 or an empty body (FMS answers
+    ``Webhook.DeleteAll`` with 200, a JSON content type and no body). Tolerates a missing ``content-type: json``
     header by attempting to parse the text body anyway.
     """
     opts = opts or HttpRequestOptions()
     res = execute_request(ctx, url, opts)
-    if res.status_code == 204:
+    if res.status_code == 204 or not res.content:
         return None
     ctype = (res.headers.get("content-type") or "").lower()
     if "json" not in ctype:
         text = res.text
-        if not text:
-            return None
         try:
             return _json.loads(text)
         except _json.JSONDecodeError:
