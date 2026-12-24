@@ -10,7 +10,7 @@ Functional equivalent of [fms-odata-js](https://github.com/fsans/fms-odata-js).
 
 ## Status
 
-**v0.2.0** — synchronous client only. An async variant (`AsyncFMSODataClient`)
+**v0.3.0** — synchronous client only. An async variant (`AsyncFMSODataClient`)
 is planned but not yet implemented. The transport and query-builder internals
 are structured to allow it as a thin parallel class (see
 [Architecture](#architecture)).
@@ -288,7 +288,7 @@ same query-builder/entity logic and swaps the transport for an
 python -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
-pytest                  # 168 tests
+pytest                  # 179 tests
 python -m build         # sdist + wheel
 ```
 

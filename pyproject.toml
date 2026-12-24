@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "fms-odata-py"
-version = "0.2.0"
+version = "0.3.0"
 description = "Synchronous Python client for the FileMaker Server OData v4 API. Functional equivalent of fms-odata-js."
 readme = "README.md"
 license = "MIT"
