@@ -11,7 +11,7 @@ types, error hierarchy, auth helpers, and URL literal formatting.
 
 - `pip install -e ".[dev]"` — install in editable mode with dev deps
 - `python -m build` — build sdist + wheel
-- `pytest` — run test suite (168 tests, offline, uses httpx MockTransport)
+- `pytest` — run test suite (179 tests, offline, uses httpx MockTransport)
 
 ## Test commands
 
