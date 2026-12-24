@@ -18,10 +18,12 @@ import httpx
 
 from fms_odata_spec import (
     FM_VERSION_MATRIX,
+    FMFeatureReleaseKey,
     FMVersionInfo,
     FMVersionMajor,
     FMServerVersion,
     has_feature as spec_has_feature,
+    has_feature_release as spec_has_feature_release,
 )
 
 from .batch import Batch
@@ -207,6 +209,12 @@ class FMSODataClient:
             return False
         return spec_has_feature(v, feature)
 
+    def has_feature_release(self, key: FMFeatureReleaseKey) -> bool:
+        """Check a capability introduced in an exact point release (major-version
+        flags cannot express these). ``False`` if the version is unknown.
+        """
+        return spec_has_feature_release(self.server_version(), key)
+
     # -- schema DDL -------------------------------------------------------
 
     def schema(self) -> SchemaEditor:
@@ -250,6 +258,10 @@ class FMSODataClient:
     def delete_webhook(self, webhook_id: Union[str, int]) -> Any:
         """Alias for :meth:`remove_webhook` (matches the FMS endpoint name)."""
         return self.webhooks().delete(webhook_id)
+
+    def delete_all_webhooks(self, *, confirm: bool = False) -> Any:
+        """Delete all webhooks (FMS 26.1.1+). Requires ``confirm=True``."""
+        return self.webhooks().delete_all(confirm=confirm)
 
     def get_webhook(self, webhook_id: Union[str, int]) -> Any:
         return self.webhooks().get(webhook_id)

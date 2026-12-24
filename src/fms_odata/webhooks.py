@@ -1,7 +1,7 @@
 """Webhook management for FileMaker Server OData.
 
 Mirrors ``src/webhooks.ts`` in fms-odata-js. FMS exposes webhook management
-through five endpoints following the standard OData function-call shape: read
+through these endpoints following the standard OData function-call shape: read
 endpoints use GET, and action endpoints use POST with the ``<id>`` passed as a
 function argument in the URL path.
 
@@ -9,6 +9,7 @@ function argument in the URL path.
     GET  /<db>/Webhook.Get(<id>)     -- get one webhook by id
     POST /<db>/Webhook.Add           -- create a webhook (config in JSON body)
     POST /<db>/Webhook.Delete(<id>)  -- delete a webhook (id in URL path)
+    POST /<db>/Webhook.DeleteAll     -- delete all webhooks (FMS 26.1.1+)
     POST /<db>/Webhook.Invoke(<id>)  -- manually trigger a webhook (id in URL path)
 
 Webhooks require FileMaker Server 2025+ (v22). Use
@@ -136,6 +137,20 @@ class WebhookManager:
     def delete(self, webhook_id: WebhookId) -> Any:
         """Alias for :meth:`remove` (matches the FMS endpoint name ``Webhook.Delete``)."""
         return self.remove(webhook_id)
+
+    def delete_all(self, *, confirm: bool = False) -> Any:
+        """Delete **all** webhooks of the database. Irreversible.
+
+        Requires ``confirm=True`` and FMS 26.1.1+; cannot run in ``$batch``.
+        Also works on a closed database with the webhook creator's credentials.
+        """
+        if confirm is not True:
+            raise TypeError("WebhookManager: delete_all requires confirm=True")
+        return execute_json(
+            self._client._ctx,
+            self._url("DeleteAll"),
+            HttpRequestOptions(method="POST", accept="json"),
+        )
 
     def get(self, webhook_id: WebhookId) -> Any:
         """Get a specific webhook's data by ID."""
